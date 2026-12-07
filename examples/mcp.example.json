@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "claude-mem": {
+      "command": "REPLACE_WITH_COMMAND_FROM_CLAUDE_MEM_README",
+      "args": [
+        "REPLACE_WITH_ARGS"
+      ]
+    },
+    "graphify": {
+      "url": "REPLACE_WITH_YOUR_GRAPHIFY_MCP_URL",
+      "headers": {
+        "Authorization": "Bearer REPLACE_WITH_TOKEN"
+      }
+    },
+    "youtube-vidiq": {
+      "url": "REPLACE_WITH_YOUR_VIDIQ_MCP_URL",
+      "headers": {
+        "Authorization": "Bearer REPLACE_WITH_TOKEN"
+      }
+    }
+  }
+}

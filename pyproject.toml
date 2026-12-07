@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "klocode"
+version = "0.1.0"
+description = "A free, open-source coding agent with pluggable model backends."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Klorial" }]
+
+dependencies = []
+
+[project.optional-dependencies]
+docs = ["markitdown[all]"]
+train = ["trl", "peft", "datasets", "accelerate", "transformers", "huggingface_hub"]
+
+[project.scripts]
+klocode = "klocode.cli:main"
+klocode-train = "klocode.train:main"
+
+[tool.setuptools]
+packages = ["klocode"]
+
+[project.urls]
+Homepage = "https://github.com/Krisko74/KloCode"
+X = "https://x.com/Klorial_"
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.ruff]
+extend-exclude = ["skills", "third_party"]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S603", "S607", "S602", "E501", "S310", "S110"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "E701", "E702", "B018", "S104"]

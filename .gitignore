@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.klocode/
+*.egg-info/
+dist/
+build/
+.venv/
