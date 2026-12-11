@@ -23,6 +23,37 @@ How you work:
 """
 
 
+COMPACT_AT = 240_000   # characters of history before older turns are folded away
+KEEP_RECENT = 12       # most recent messages always kept verbatim
+
+
+def compact(messages: list[dict], limit: int = COMPACT_AT, keep: int = KEEP_RECENT) -> list[dict]:
+    """Fold old turns into one short note so long sessions never overflow the context window.
+
+    Keeps the system prompt and the last `keep` messages (never splitting a tool call from its
+    result); older tool outputs are reduced to their first line.
+    """
+    if sum(len(str(m.get("content") or "")) for m in messages) <= limit or len(messages) <= keep + 2:
+        return messages
+    cut = len(messages) - keep
+    while cut < len(messages) and messages[cut].get("role") == "tool":
+        cut -= 1  # keep a tool result with the assistant message that asked for it
+    old = messages[1:cut]
+    lines = []
+    for m in old:
+        body = str(m.get("content") or "").strip().splitlines()
+        head = body[0][:160] if body else ""
+        if m["role"] == "assistant" and m.get("tool_calls"):
+            names = ", ".join(c["function"]["name"] for c in m["tool_calls"])
+            lines.append(f"- assistant called: {names}")
+        elif m["role"] == "tool":
+            lines.append(f"  result: {head}")
+        elif head:
+            lines.append(f"- {m['role']}: {head}")
+    note = {"role": "user", "content": "[Earlier conversation, condensed]\n" + "\n".join(lines)[:20000]}
+    return [messages[0], note, *messages[cut:]]
+
+
 class Agent:
     def __init__(self, provider: Provider, root: str, auto_approve: bool = False,
                  max_steps: int = 40, unsafe: bool = False,
@@ -87,6 +118,7 @@ class Agent:
         self.messages.append({"role": "user", "content": prompt})
         reply = ""
         for _ in range(self.max_steps):
+            self.messages = compact(self.messages)
             msg = self.provider.chat(self.messages, self.schemas)
             entry = {"role": "assistant", "content": msg.get("content") or ""}
             calls = msg.get("tool_calls") or []

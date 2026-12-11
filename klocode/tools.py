@@ -157,13 +157,19 @@ class ToolBox:
 
     def t_edit_file(self, path: str, old: str, new: str) -> str:
         p = self._resolve(path)
-        text = p.read_text()
+        raw = p.read_bytes().decode("utf-8", errors="replace")
+        crlf = "\r\n" in raw
+        text = raw.replace("\r\n", "\n")  # match the model's LF text, then restore the file's endings
+        old, new = old.replace("\r\n", "\n"), new.replace("\r\n", "\n")
         n = text.count(old)
         if n == 0:
             return "ERROR: 'old' text not found"
         if n > 1:
             return f"ERROR: 'old' text appears {n} times; include more context to make it unique"
-        p.write_text(text.replace(old, new, 1))
+        out = text.replace(old, new, 1)
+        if crlf:
+            out = out.replace("\n", "\r\n")
+        p.write_bytes(out.encode("utf-8"))
         return f"Edited {path}"
 
     def t_grep(self, pattern: str, path: str = ".", glob: str = "*") -> str:

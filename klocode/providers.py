@@ -34,6 +34,20 @@ PRESETS = {
         "key_env": "OPENAI_API_KEY",
         "model": "gpt-4.1-mini",
     },
+    # Moonshot's OpenAI-compatible API. Model id taken from public coverage of the K3.1 Pro
+    # launch; confirm it in Moonshot's console before relying on it.
+    "kimi": {
+        "base_url": "https://api.moonshot.ai/v1",
+        "key_env": "MOONSHOT_API_KEY",
+        "model": "kimi-k3.1-pro",
+    },
+    "deepseek": {
+        "base_url": "https://api.deepseek.com/v1",
+        "key_env": "DEEPSEEK_API_KEY",
+        "model": "deepseek-chat",
+    },
+    # Local weights streamed layer by layer (slow, tiny VRAM). Needs: pip install airllm
+    "airllm": {"base_url": "", "key_env": "", "model": "Qwen/Qwen2.5-Coder-32B-Instruct"},
     "custom": {"base_url": "", "key_env": "KLOCODE_API_KEY", "model": ""},
 }
 
@@ -61,6 +75,9 @@ class Provider:
         p = PRESETS[name]
         key_env = p["key_env"]
         key = api_key or os.environ.get("KLOCODE_API_KEY") or (os.environ.get(key_env, "") if key_env else "")
+        if not key and key_env:
+            from .link import get_key  # key saved by `klocode --link`
+            key = get_key(name)
         return cls(
             name=name,
             base_url=(base_url or os.environ.get("KLOCODE_BASE_URL") or p["base_url"]).rstrip("/"),
@@ -110,3 +127,14 @@ class Provider:
             return payload["choices"][0]["message"]
         except (KeyError, IndexError, TypeError) as e:
             raise ProviderError(f"Unexpected response shape: {str(payload)[:300]}") from e
+
+
+def make_provider(name=None, model=None, base_url=None, api_key=None):
+    """Build the right backend object: an HTTP provider, or the local AirLLM one."""
+    name = name or os.environ.get("KLOCODE_PROVIDER", "gemini")
+    if name == "airllm":
+        from .airllm_backend import AirLLMProvider
+        return AirLLMProvider(model=model or os.environ.get("KLOCODE_MODEL") or PRESETS["airllm"]["model"],
+                              compression=os.environ.get("KLOCODE_AIRLLM_COMPRESSION") or None,
+                              hf_token=os.environ.get("HF_TOKEN") or None)
+    return Provider.from_env(name, model, base_url, api_key)

@@ -41,3 +41,15 @@ skills with a local keyword match (no model tokens), so only names sit in the pr
 
 Planned, not built: streaming output, context compaction, sandboxed shell, parallel sub-agents,
 a coding benchmark to measure progress, and deeper jcode integration.
+
+## Dec 2026 additions: licences and caveats
+
+| Piece | How KloCode uses it | Licence note |
+|---|---|---|
+| free-claude-code (alishahryar1) | Optional external proxy only; not vendored | AGPL-3.0, incompatible with bundling into MIT code |
+| Kimi K3.1 Pro | `-p kimi` via Moonshot API | Custom licence, commercial ok; ~1.56 TB weights, not locally runnable |
+| Qwen2.5-Coder-32B | default AirLLM / training base | Apache-2.0 per model card |
+| AirLLM | `-p airllm`, lazy import, not bundled | Verify its own LICENSE file before redistributing; slow, needs large disk |
+| Codex / jcode | `--brain` delegates to installed CLIs | Apache-2.0 / MIT |
+
+Account link (`--link`) is a local label plus your own API key. Real cross-device account binding would need a hosted sign-in service and is not built.

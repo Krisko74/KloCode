@@ -7,7 +7,7 @@ import sys
 
 from . import __version__
 from .agent import Agent
-from .providers import PRESETS, Provider, ProviderError
+from .providers import PRESETS, ProviderError, make_provider
 
 DIM, RESET, CYAN, YELLOW = "\033[2m", "\033[0m", "\033[36m", "\033[33m"
 
@@ -48,6 +48,11 @@ def build_parser() -> argparse.ArgumentParser:
                    help="memory controls: status | list | archive | export FILE | delete N")
     p.add_argument("--brain", choices=["jcode", "codex", "auto"],
                    help="use an installed jcode or Codex as the brain (auto = first one found)")
+    p.add_argument("--link", action="store_true", help="link this install to your Claude account label + model key")
+    p.add_argument("--unlink", action="store_true", help="forget the linked account and stored key")
+    p.add_argument("--whoami", action="store_true", help="show the linked account")
+    p.add_argument("--serve-mcp", action="store_true",
+                   help="run as an MCP server so Claude (or any MCP client) can use this KloCode")
     p.add_argument("--version", action="version", version=f"klocode {__version__}")
     return p
 
@@ -105,6 +110,18 @@ def _brain(name: str, cwd: str, prompt: list[str]) -> int:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     cwd = os.path.abspath(args.cwd)
+    if args.link or args.unlink or args.whoami:
+        from . import link
+        if args.unlink:
+            print("Unlinked." if link.unlink() else "Nothing was linked.")
+            return 0
+        if args.whoami:
+            print(link.status())
+            return 0
+        return link.run()
+    if args.serve_mcp:
+        from .connector import serve
+        return serve(cwd)
     if args.setup:
         from . import setup
         return setup.run(args.setup, cwd)
@@ -114,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.brain:
         return _brain(args.brain, cwd, args.prompt)
     try:
-        provider = Provider.from_env(args.provider, args.model, args.base_url, args.api_key)
+        provider = make_provider(args.provider, args.model, args.base_url, args.api_key)
     except ProviderError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
